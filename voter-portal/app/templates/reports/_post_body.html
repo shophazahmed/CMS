@@ -1,0 +1,133 @@
+{# The post-election report body: used by the signed-in page and the temporary shared link. #}
+{% set chip = {'verified': 'rp-ok', 'lagged': 'rp-warn', 'missing': 'rp-miss', 'derived': 'rp-info'} %}
+<section class="card rp-sec">
+  <h2>1. Executive summary &amp; key metrics</h2>
+  <p class="muted small-text"><span class="rp-chip rp-ok">Verified</span> official sheet or official list ·
+    <span class="rp-chip rp-warn">Unverified / lagged</span> agents' entries, may be late or incomplete ·
+    <span class="rp-chip rp-info">Derived</span> worked out from the others ·
+    <span class="rp-chip rp-miss">Missing</span> not held in the portal</p>
+  <div class="rp-places">
+    {% for x in rep.result.places %}
+    <div class="rp-place {{ 'won' if x.wins }}"><span>{{ loop.index }}. {{ x.name }}{% if x.ours %} <span class="tag ours-tag">ours</span>{% endif %}</span>
+      <strong>{{ x.votes }}</strong><small>{{ 'Seat won' if x.wins else '' }}</small></div>
+    {% endfor %}
+  </div>
+  <div class="table-wrap">
+  <table class="war-table rp-table">
+    <thead><tr><th>Metric</th><th class="num">Value</th><th>Status</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for m in rep.metrics %}
+    <tr><th>{{ m.m }}</th><td class="num">{{ m.v }}</td><td><span class="rp-chip {{ chip[m.st] }}">{{ status[m.st] }}</span></td>
+      <td class="small-text">{{ m.note }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% for race in rep.races %}
+  <h3>{{ race.name }} <span class="muted small-text">· {{ race.ballots }} ballots, {{ race.invalid }} invalid, {{ race.final }} of {{ race.boxes }} boxes final</span></h3>
+  <div class="rp-places">
+    {% for x in race.places %}<div class="rp-place {{ 'won' if x.wins }}"><span>{{ loop.index }}. {{ x.name }}</span><strong>{{ x.votes }}</strong><small>{{ 'Seat won' if x.wins else '' }}</small></div>{% endfor %}
+  </div>
+  {% endfor %}
+  <h3>Box by box</h3>
+  <div class="table-wrap">
+  <table class="war-table rp-table">
+    <thead><tr><th>Box</th><th class="num">On list</th><th class="num">Marked voted</th><th class="num">Ballots</th>
+      <th class="num">Coverage</th><th class="num">Our votes</th><th class="num">Our Yes</th><th class="num">Supporters voted</th>
+      <th>Count</th><th class="num">Counters</th></tr></thead>
+    <tbody>
+    {% for b in rep.boxes %}
+    <tr><th>{{ b.box }}{% if not b.official %} <span class="tag vo-flag">no official list</span>{% endif %}</th>
+      <td class="num">{{ b.registered }}</td><td class="num">{{ b.marked }}</td>
+      <td class="num">{{ b.ballots if b.ballots is not none else '—' }}</td>
+      <td class="num">{{ (b.coverage|string ~ '%') if b.coverage is not none else '—' }}</td>
+      <td class="num">{{ b.ours if b.ours is not none else '—' }}</td><td class="num">{{ b.yes if b.yes is not none else '—' }}</td>
+      <td class="num">{{ b.sup_voted }} of {{ b.sup }}</td>
+      <td class="small-text">{{ b.status }}{% if b.diffs %} <span class="tag vo-flag">sheet ≠ tally</span>{% endif %}</td>
+      <td class="num">{{ b.counters }}</td></tr>
+    {% else %}<tr><td colspan="10" class="muted">No boxes yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card rp-sec">
+  <h2>2. What we have done</h2>
+  <h3>Before the election</h3>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <tbody>{% for m, v, d in rep.pre.rows %}<tr><th>{{ m }}</th><td class="num">{{ v }}</td><td class="small-text">{{ d }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small-text">Canvass status: {% for k, n in rep.pre.status %}{{ k }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+
+  <h3>Polling day</h3>
+  <div class="rp-two">
+    <div class="table-wrap"><table class="war-table rp-table">
+      <tbody>{% for m, v in rep.day.rows %}<tr><th>{{ m }}</th><td class="num">{{ v }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div>
+      <p class="small-text"><strong>Marks per hour</strong> (Maldives time)</p>
+      <table class="war-table rp-table rp-hours">
+        <tbody>{% for h, n in rep.day.hourly %}
+        <tr><th>{{ h }}</th><td class="rp-bar-cell"><span class="pb-bar rp-bar"><span class="pb-bar-fill w{{ ((100 * n / rep.day.hour_max) // 5 * 5)|int if rep.day.hour_max else 0 }}"></span></span></td><td class="num">{{ n }}</td></tr>
+        {% else %}<tr><td class="muted">No marks recorded.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3>Tier 1 · box agents</h3>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <thead><tr><th>Agent</th><th>Box</th><th class="num">Marks</th><th class="num">Ballots at box</th><th class="num">Coverage</th></tr></thead>
+    <tbody>{% for a in rep.t1 %}<tr><th>{{ a.agent }}</th><td class="small-text">{{ a.box }}</td><td class="num">{{ a.marks }}</td>
+      <td class="num">{{ a.ballots if a.ballots is not none else '—' }}</td><td class="num">{{ (a.coverage|string ~ '%') if a.coverage is not none else '—' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No box agents.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small-text">Several agents on one box share its ballots, so one agent's coverage can look low.</p>
+
+  <h3>Tier 2 · field runners</h3>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <thead><tr><th>Runner</th><th class="num">Supporters</th><th class="num">Voted</th><th class="num">Voted %</th>
+      <th class="num">Reached, didn't vote</th><th class="num">Never reached</th></tr></thead>
+    <tbody>{% for a in rep.t2 %}<tr><th>{{ a.agent }}</th><td class="num">{{ a.sup }}</td><td class="num">{{ a.voted }}</td>
+      <td class="num">{{ (a.pct|string ~ '%') if a.pct is not none else '—' }}</td><td class="num">{{ a.reached }}</td><td class="num">{{ a.none }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No field runners.</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <h3>Tier 3 · call centre</h3>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <thead><tr><th>Caller</th><th class="num">On list</th><th class="num">Called</th><th class="num">Called %</th>
+      <th class="num">Said coming</th><th class="num">Of those, voted</th><th class="num">Kept %</th><th class="num">Attempts</th></tr></thead>
+    <tbody>{% for a in rep.t3 %}<tr><th>{{ a.agent }}</th><td class="num">{{ a.list }}</td><td class="num">{{ a.called }}</td>
+      <td class="num">{{ (a.pct|string ~ '%') if a.pct is not none else '—' }}</td><td class="num">{{ a.coming }}</td><td class="num">{{ a.coming_voted }}</td>
+      <td class="num">{{ (a.kept|string ~ '%') if a.kept is not none else '—' }}</td><td class="num">{{ a.attempts }}</td></tr>
+    {% else %}<tr><td colspan="8" class="muted">No call lists.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if rep.idle %}<p class="small-text"><strong>{{ rep.idle|length }} field accounts made no mark and no call:</strong> {{ rep.idle|join(', ') }}</p>{% endif %}
+
+  <h3>Count integrity</h3>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <tbody>{% for m, v in rep.integrity %}<tr><th>{{ m }}</th><td class="num">{{ v }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card rp-sec">
+  <h2>3. What still needs to be done</h2>
+  <p class="muted small-text">Status is read from the portal where it can be ("Done" / "Open"); the rest stay Open until you do them.</p>
+  <div class="table-wrap"><table class="war-table rp-table">
+    <thead><tr><th>Area</th><th>Task</th><th>Owner</th><th>Priority</th><th>Status</th></tr></thead>
+    <tbody>{% for area, task, who, pri, st in rep.checklist %}
+    <tr><td class="small-text">{{ area }}</td><th>{{ task }}</th><td class="small-text">{{ who }}</td>
+      <td><span class="rp-chip {{ 'rp-miss' if pri == 'High' else 'rp-warn' if pri == 'Medium' else 'rp-info' }}">{{ pri }}</span></td>
+      <td><span class="rp-chip {{ 'rp-ok' if st == 'Done' else 'rp-warn' }}">{{ st }}</span></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card rp-sec">
+  <h2>4. Risk register: next campaign</h2>
+  <div class="table-wrap"><table class="war-table rp-table rp-risks">
+    <thead><tr><th>Issue observed</th><th>Why it matters</th><th>Warning sign / metric</th><th>Concrete fix</th></tr></thead>
+    <tbody>{% for i, why, sign, fix in rep.risks %}
+    <tr><th>{{ i }}</th><td>{{ why }}</td><td><strong>{{ sign }}</strong></td><td>{{ fix }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>

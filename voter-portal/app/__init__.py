@@ -8,7 +8,7 @@ from flask import Flask, g, render_template
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import (admin, agentlink, agentsheet, announce, auth, campaign, canvass, confirmed, fonts, imports, islandmap,
-               officiallist, publicboard, racecount, countimport,
+               officiallist, publicboard, racecount, countimport, postreport,
                personal, pledges, reports, share, superpledge, visits, votecount, voters, warroom)
 from .db import close_db, connect, init_schema, now_iso
 
@@ -88,6 +88,7 @@ def create_app(test_config=None):
     app.register_blueprint(publicboard.bp)
     app.register_blueprint(racecount.bp)
     app.register_blueprint(countimport.bp)
+    app.register_blueprint(postreport.bp)
     app.jinja_env.globals["dhivehi_font"] = fonts.font_file
     app.jinja_env.globals["dhivehi_font_name"] = fonts.font_name
     app.jinja_env.globals["share_people"] = share.people
@@ -162,6 +163,7 @@ def create_app(test_config=None):
         votecount.init_schema(conn)
         officiallist.init_schema(conn)
         racecount.init_schema(conn)
+        postreport.init_schema(conn)
         bootstrap_admin(conn)
         conn.close()
     return app

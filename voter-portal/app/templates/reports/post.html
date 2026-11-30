@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Post-election report{% endblock %}
+{% block main_class %}page wide{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="war-eyebrow"><a href="{{ url_for('reports.index') }}">Reports</a></p>
+    <h1>{{ rep.title }}</h1>
+    <p class="muted">Worked out from the portal's data · {{ rep.made }} (Maldives time). Totals and counts only: no voter names.</p>
+  </div>
+  <p class="report-actions no-print">
+    <a class="button small primary" href="{{ url_for('postreport.page_pdf') }}">{{ icon('download', 14) }} PDF</a>
+  </p>
+</div>
+
+{% if owner %}
+<section class="card no-print">
+  <h2>{{ icon('link', 18) }} Temporary link</h2>
+  <p class="muted small-text">Anyone with the link can read a frozen copy of this report (as it is when you make the link) until it
+    expires. No sign-in. Agent names are shown as "Agent 1, 2…" unless you tick the box.</p>
+  <form class="rp-link-form" method="post" action="{{ url_for('postreport.make_link') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Expires after <select name="days">{% for d in days %}<option value="{{ d }}">{{ d }} day{{ 's' if d != 1 }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="names" value="1"> Show agent names</label>
+    <button class="primary small">Make link</button>
+  </form>
+  {% if links %}
+  <ul class="rp-links">
+    {% for l in links %}
+    <li><input class="mono" readonly value="{{ url_for('postreport.shared', token=l.token, _external=True) }}" aria-label="Link">
+      <span class="small-text muted">expires {{ l.expires_at|local }} · opened {{ l.opens }} time{{ 's' if l.opens != 1 }}{{ ' · with agent names' if l.names }}</span>
+      <form method="post" action="{{ url_for('postreport.make_link') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="stop" value="{{ l.id }}"><button class="small danger">Stop</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+{% include "reports/_post_body.html" %}
+{% endblock %}

@@ -10,6 +10,16 @@
 {% include "reports/_quick.html" %}
 
 <section class="card">
+  <h2>{{ icon('flag', 18) }} Post-election report</h2>
+  <p class="muted small-text">The campaign audit: key metrics marked verified, unverified or missing; what was done before and on
+    polling day (Tier 1–3); the closeout checklist; and a risk register for next time. PDF download and a temporary share link.</p>
+  <p class="report-actions">
+    <a class="button small primary" href="{{ url_for('postreport.page') }}">Open</a>
+    <a class="button small" href="{{ url_for('postreport.page_pdf') }}">{{ icon('download', 14) }} PDF</a>
+  </p>
+</section>
+
+<section class="card">
   <h2>{{ icon('users', 18) }} Lists</h2>
   <p class="muted small-text">One row per voter, with filters and downloads.</p>
   <div class="report-grid">

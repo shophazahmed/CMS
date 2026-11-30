@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Post-election report</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="public-board">
+<main class="pb rp-public">
+  <header class="pb-head rp-head">
+    <div>
+      <h1>{{ rep.title }}</h1>
+      <p class="muted">Copy made {{ rep.made }} (Maldives time) · this link stops working {{ expires }}</p>
+    </div>
+    <a class="button small primary" href="{{ url_for('postreport.shared_pdf', token=token) }}">Download PDF</a>
+  </header>
+  {% include "reports/_post_body.html" %}
+</main>
+</body>
+</html>

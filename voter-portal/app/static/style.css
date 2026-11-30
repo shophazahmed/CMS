@@ -1620,3 +1620,40 @@ body.has-tabbar .ballot-bar { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .bc-who > * { overflow-wrap: anywhere; }
 .bc-who .muted { overflow-wrap: anywhere; }
 .race-pattern .dbar-fill { fill: var(--accent); }
+
+/* Post-election report */
+.rp-sec h3 { margin: 1.1rem 0 .4rem; font-size: 1.02rem; }
+.rp-table th { font-weight: 600; white-space: normal; }
+.rp-table td { white-space: normal; }
+.rp-chip { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.rp-ok { background: #dcf3e6; color: #146c43; }
+.rp-warn { background: #fdf0d5; color: #8a4b00; }
+.rp-miss { background: #fde2e1; color: #a1261f; }
+.rp-info { background: #e3ecfb; color: #1d4ed8; }
+.rp-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; margin: .4rem 0 .9rem; }
+.rp-place { display: grid; gap: .1rem; padding: .55rem .75rem; border: 1px solid var(--border, #dde3e6); border-radius: 12px; }
+.rp-place strong { font-size: 1.5rem; }
+.rp-place small { color: var(--muted, #5b6770); min-height: 1em; }
+.rp-place.won { border-color: #146c43; background: rgba(20, 108, 67, .07); }
+.rp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.rp-hours th { width: 4rem; }
+.rp-bar-cell { width: 100%; }
+.rp-bar { width: 100%; }
+.rp-link-form { display: flex; flex-wrap: wrap; gap: .7rem; align-items: flex-end; }
+.rp-links { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .5rem; }
+.rp-links li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.rp-links input { flex: 1 1 18rem; min-width: 0; }
+.rp-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .7rem; align-items: flex-start; }
+.rp-public { max-width: 1100px; }
+.rp-public .card { background: var(--surface, #fff); border: 1px solid var(--border, #dde3e6); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+@media (max-width: 760px) { .rp-two { grid-template-columns: 1fr; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rp-ok { background: #123d2a; color: #8ee0b5; }
+  :root:not([data-theme="light"]) .rp-warn { background: #4a3410; color: #f7c97a; }
+  :root:not([data-theme="light"]) .rp-miss { background: #4d1c1a; color: #ffb3ad; }
+  :root:not([data-theme="light"]) .rp-info { background: #1a2d52; color: #a9c4ff; }
+}
+:root[data-theme="dark"] .rp-ok { background: #123d2a; color: #8ee0b5; }
+:root[data-theme="dark"] .rp-warn { background: #4a3410; color: #f7c97a; }
+:root[data-theme="dark"] .rp-miss { background: #4d1c1a; color: #ffb3ad; }
+:root[data-theme="dark"] .rp-info { background: #1a2d52; color: #a9c4ff; }
