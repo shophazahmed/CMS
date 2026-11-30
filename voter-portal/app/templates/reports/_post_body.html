@@ -29,6 +29,26 @@
     {% for x in race.places %}<div class="rp-place {{ 'won' if x.wins }}"><span>{{ loop.index }}. {{ x.name }}</span><strong>{{ x.votes }}</strong><small>{{ 'Seat won' if x.wins else '' }}</small></div>{% endfor %}
   </div>
   {% endfor %}
+  {% for pt in rep.patterns %}
+  <h3>Voting patterns · {{ pt.name }} <span class="muted small-text">· {{ pt.tallied }} ballots tapped of {{ pt.ballots }} counted</span>
+    <span class="rp-chip {{ chip[pt.st] }}">{{ status[pt.st] }}</span></h3>
+  <div class="rp-two">
+    <div class="table-wrap"><table class="war-table rp-table">
+      <thead><tr><th>How the ballot was filled in</th><th class="num">Ballots</th><th class="num">%</th><th></th></tr></thead>
+      <tbody>{% for x in pt.rows %}
+      <tr><th>{{ x.label }}</th><td class="num">{{ x.n }}</td><td class="num">{{ x.pct }}%</td>
+        <td class="rp-bar-cell"><span class="pb-bar rp-bar"><span class="pb-bar-fill w{{ ((x.pct or 0) // 5 * 5)|int }}"></span></span></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No ballots tapped.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if pt.partners %}
+    <div class="table-wrap"><table class="war-table rp-table">
+      <thead><tr><th>Our voters' ballots</th><th class="num">Ballots</th><th class="num">%</th></tr></thead>
+      <tbody>{% for x in pt.partners %}<tr><th>{{ x.label }}</th><td class="num">{{ x.n }}</td><td class="num">{{ (x.pct|string ~ '%') if x.pct is not none else '—' }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="muted small-text">Who our voters gave their second vote to. Taps only: a box entered only from the official sheet has no pattern.</p></div>
+    {% endif %}
+  </div>
+  {% endfor %}
   <h3>Box by box</h3>
   <div class="table-wrap">
   <table class="war-table rp-table">

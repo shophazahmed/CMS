@@ -151,6 +151,31 @@ def build():
                       "places": [{"name": racecount.label(p["c"]), "votes": p["votes"], "wins": p["wins"]}
                                  for p in rr["places"]]})
 
+    # ---- voting patterns (from the counters' taps) --------------------------------------------
+    def pattern_block(name, rows, tallied, ballots, partners=None):
+        out = [{"label": text, "n": n, "pct": _pct(n, tallied)} for _, text, _, n in rows if n]
+        out.sort(key=lambda x: -x["n"])
+        return {"name": name, "tallied": tallied, "ballots": ballots, "rows": out, "partners": partners or [],
+                "st": "verified" if tallied and tallied == ballots else "lagged"}
+
+    patterns = []
+    vc = votecount.combos(r["cands"])
+    partners = []
+    if mine:
+        label_of = {c["id"]: pledges.label(c) for c in r["cands"]}
+        alone = r["pattern"].get(f"s:{ours}", 0)
+        with_total = sum(r["with_ours"].values()) + alone
+        for cid, n in sorted(r["with_ours"].items(), key=lambda x: -x[1]):
+            partners.append({"label": f"{pledges.label(mine['c'])} + {label_of.get(cid, '?')}", "n": n,
+                             "pct": _pct(n, with_total)})
+        partners.append({"label": f"{pledges.label(mine['c'])} only", "n": alone, "pct": _pct(alone, with_total)})
+    patterns.append(pattern_block("Island race", [(k, t, ids, r["pattern"].get(k, 0)) for k, t, ids in vc],
+                                  r["tallied"], r["ballots"], partners))
+    for race in db.execute("SELECT id, name FROM races WHERE active = 1 ORDER BY id"):
+        pt = racecount.patterns(race["id"])
+        rr = next((x for x in races if x["name"] == race["name"]), {"ballots": 0})
+        patterns.append(pattern_block(race["name"], pt["rows"], pt["tallied"], rr["ballots"]))
+
     # ---- per box ------------------------------------------------------------------------------
     count_rows = {x["box"]: x for x in r["rows"]}
     counters = {}
@@ -364,7 +389,7 @@ def build():
     return {
         "made": (datetime.now(timezone.utc) + LOCAL).strftime("%-d %b %Y, %H:%M"),
         "title": f"Post-election report · {ours_name or 'campaign'}",
-        "metrics": metrics, "races": races, "boxes": boxes, "pre": pre, "day": day,
+        "metrics": metrics, "races": races, "patterns": patterns, "boxes": boxes, "pre": pre, "day": day,
         "t1": t1, "t2": t2, "t3": t3, "idle": idle, "integrity": integrity,
         "checklist": checklist, "live": live, "risks": risks,
         "result": {"places": [{"name": p["c"]["name"], "votes": p["votes"], "wins": p["wins"],
@@ -427,6 +452,14 @@ def pdf(rep):
         p.append(f"<h3>{esc(race['name'])} · {race['ballots']} ballots, {race['final']} of {race['boxes']} boxes final</h3>")
         p.append(_table(["Candidate", "Votes", "Seat"], [(x["name"], x["votes"], "Won" if x["wins"] else "")
                                                          for x in race["places"]]))
+    for pt in rep.get("patterns", []):
+        p.append(f"<h3>Voting patterns · {esc(pt['name'])} · {pt['tallied']} ballots tapped of {pt['ballots']} counted"
+                 f" ({STATUS[pt['st']]})</h3>")
+        p.append(_table(["How the ballot was filled in", "Ballots", "% of tapped"],
+                        [(x["label"], x["n"], _fmt_pct(x["pct"])) for x in pt["rows"]]))
+        if pt["partners"]:
+            p.append(_table(["Our voters' ballots", "Ballots", "% of our ballots"],
+                            [(x["label"], x["n"], _fmt_pct(x["pct"])) for x in pt["partners"]]))
     p.append("<h3>Box by box</h3>")
     p.append(_table(["Box", "On list", "Marked", "Ballots", "Coverage", "Our votes", "Our Yes", "Supporters voted",
                      "Count", "Counters"],

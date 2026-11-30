@@ -35,6 +35,8 @@ def test_report_page_pdf_and_temporary_link(app):
                  "Unverified / lagged", "Missing", "Budget and spend", "Marking coverage", "Box A", "boxagent"):
         assert text in page, text
     assert "Aminath Alpha" not in page and "A200001" not in page          # no voter names or IDs
+    for text in ("Voting patterns · Island race", "Invalid / blank", "Our voters' ballots", "Sofhaz only"):
+        assert text in page, text
     assert re.search(r"Ballots counted \(island race\)</th><td class=\"num\">3<", page)
     pdf = o.get("/reports/post-election.pdf")
     assert pdf.status_code == 200 and pdf.data[:4] == b"%PDF" and pdf.mimetype == "application/pdf"
