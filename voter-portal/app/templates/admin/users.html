@@ -45,6 +45,7 @@
   <div class="people-add">
     <a class="button small" href="{{ url_for('admin.users_export', fmt='xlsx') }}">{{ icon('download', 16) }} Users list (Excel)</a>
     <a class="button small" href="{{ url_for('admin.users_export', fmt='csv') }}">{{ icon('download', 16) }} CSV</a>
+    {% if is_owner %}<a class="button small" href="{{ url_for('admin.hub_export') }}" title="The island's people for the Gadhdhoo Hub: names, houses, phones, party, box and supporter flag only">{{ icon('download', 16) }} Hand-over file for the Gadhdhoo Hub</a>{% endif %}
     <details>
       <summary class="button small">{{ icon('plus', 16) }} Add agent</summary>
       <form class="form" method="post" action="{{ url_for('admin.create_agent') }}">

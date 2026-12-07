@@ -640,3 +640,35 @@ def changes():
     return render_template("admin/changes.html", rows=rows, total=total, page=page, pages=pages, people=people,
                            types=types, args=request.args, query_args=query_args,
                            describe=lambda r: _describe(r, STATUSES, names))
+
+
+# --- hand-over to the Gadhdhoo Hub ------------------------------------------------------------------
+
+@bp.route("/hub-export")
+@admin_required
+def hub_export():
+    """The island's people for the Gadhdhoo Hub's Import data page (owner only, never stored on the server).
+    Only name, house, phone, voter-list party, box and whether the campaign counted them as our supporter:
+    no pledges, photos, call notes, transport or agent data."""
+    import json
+    from datetime import date
+
+    from .warroom import supporters_sql
+
+    if not is_owner():
+        abort(403)
+    db = get_db()
+    sql, params = supporters_sql()
+    ours = {r[0] for r in db.execute(f"SELECT national_id FROM ({sql})", params)} if sql else set()
+    people = [{"national_id": r["national_id"], "name": r["full_name"], "name_dv": r["full_name_dv"] or "",
+               "sex": r["sex"] or "", "age": r["age"], "house": r["house_name"] or "", "house_dv": r["house_name_dv"] or "",
+               "phone": r["phone"] or "", "party": r["party"] or "", "box": r["location"] or "",
+               "supporter": r["national_id"] in ours}
+              for r in db.execute("SELECT national_id, full_name, full_name_dv, sex, age, house_name, house_name_dv, phone,"
+                                  " party, location FROM voters WHERE deceased = 0 ORDER BY full_name COLLATE NOCASE")]
+    body = json.dumps({"format": "gadhdhoo-hub-handover", "version": 1, "exported_at": now_iso(), "people": people},
+                      ensure_ascii=False)
+    audit.log("hub_export", detail=f"{len(people)} people, {sum(p['supporter'] for p in people)} supporters")
+    return Response(body, mimetype="application/json",
+                    headers={"Content-Disposition": f"attachment; filename=gadhdhoo-handover-{date.today().isoformat()}.json",
+                             "Cache-Control": "no-store"})

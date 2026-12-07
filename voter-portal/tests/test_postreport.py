@@ -92,3 +92,30 @@ def test_empty_portal_still_renders(app):
     o, token, ids = owner(app)
     assert o.get("/reports/post-election").status_code == 200
     assert o.get("/reports/post-election.pdf").data[:4] == b"%PDF"
+
+
+def test_hub_handover_export(app):
+    import json
+
+    o, token, ids = _day(app)
+    r = o.get("/admin/hub-export")
+    assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store"
+    assert r.headers["Content-Disposition"].startswith("attachment; filename=gadhdhoo-handover-")
+    data = json.loads(r.data)
+    assert data["format"] == "gadhdhoo-hub-handover" and data["version"] == 1
+    people = {p["national_id"]: p for p in data["people"]}
+    assert set(people["A200001"]) == {"national_id", "name", "name_dv", "sex", "age", "house", "house_dv", "phone",
+                                      "party", "box", "supporter"}                # nothing else leaves the portal
+    assert people["A200001"]["supporter"] and people["A200003"]["supporter"]   # solid base, super voter
+    assert people["A200001"]["phone"] == "7771234" and people["A200003"]["box"] == "Box B"
+    assert "Users list" in o.get("/admin/users").get_data(as_text=True)
+    assert "Hand-over file for the Gadhdhoo Hub" in o.get("/admin/users").get_data(as_text=True)
+    # another admin can't
+    o.post("/admin/users", data={"csrf_token": token, "username": "helper", "role": "admin", "password": "helper-pass-123"})
+    conn = connect(app.config["DATABASE"])
+    conn.execute("UPDATE users SET must_change_password = 0")
+    conn.commit()
+    adm = app.test_client()
+    login(adm, "helper", "helper-pass-123")
+    assert adm.get("/admin/hub-export").status_code == 403
+    assert "Hand-over file" not in adm.get("/admin/users").get_data(as_text=True)
