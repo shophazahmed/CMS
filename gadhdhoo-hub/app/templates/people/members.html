@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pager %}
+{% block title %}Members{% endblock %}
+{% block main_class %}page wide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Members</h1>
+  <p class="muted">Joining is done by the person on eFaas (my.elections.gov.mv). The hub tracks where each one is.</p></div>
+  {% if is_owner %}<p class="report-actions"><a class="button small" href="{{ url_for('people.members_export', **args) }}">{{ icon('download', 14) }} Excel</a></p>{% endif %}
+</div>
+<nav class="pipe" aria-label="Membership stages">
+  {% for k, v in status.items() %}
+  <a href="{{ url_for('people.members', st=k) }}" {{ 'aria-current=page' if args.st == k }}><span>{{ v }}</span><strong>{{ counts.get(k, 0) }}</strong></a>
+  {% endfor %}
+</nav>
+<p class="small-text muted">{{ month }} confirmed in the last 30 days · Women's Wing {{ wings[0] or 0 }} · Youth Wing {{ wings[1] or 0 }} · volunteers {{ wings[2] or 0 }} ·
+  <strong>{{ wings[3] or 0 }} without recorded consent</strong></p>
+{% include "people/_filters.html" %}
+{% include "people/_table.html" %}
+{{ pager('people.members', page, pages, args) }}
+{% endblock %}

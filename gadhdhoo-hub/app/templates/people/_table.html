@@ -1,0 +1,14 @@
+<div class="table-wrap">
+<table class="war-table">
+  <thead><tr><th>Name</th><th>House</th><th>Area</th>{% if show_phone %}<th>Phone</th>{% endif %}<th>Membership</th><th>Wings</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td><a href="{{ url_for('people.detail', pid=r.id) }}"><strong>{{ r.name }}</strong></a>{% if r.name_dv %}<br><span class="dv small-text" dir="rtl" lang="dv">{{ r.name_dv }}</span>{% endif %}</td>
+    <td class="small-text">{{ r.house }}</td><td class="small-text">{{ areas.get(r.area, '') }}</td>
+    {% if show_phone %}<td class="small-text mono">{{ r.phone }}</td>{% endif %}
+    <td>{% if r.status %}<span class="st st-{{ r.status }}">{{ status[r.status] }}</span>{% else %}<span class="muted small-text">—</span>{% endif %}</td>
+    <td class="small-text">{{ 'Women' if r.women_wing }}{{ ' · ' if r.women_wing and r.youth_wing }}{{ 'Youth' if r.youth_wing }}{{ ' · volunteer' if r.volunteer }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Nobody matches.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>

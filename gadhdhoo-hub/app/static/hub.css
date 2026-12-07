@@ -1,0 +1,30 @@
+/* Gadhdhoo Hub colours (MDP yellow) and the few hub-only pieces. */
+:root { --accent: #f5c400; --accent-strong: #e0b200; --accent-soft: #fff5c7; --accent-text: #1c1700; --accent-ink: #7a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #facc15; --accent-strong: #fde047; --accent-soft: #3a3108; --accent-text: #1c1700; --accent-ink: #fde047; } }
+:root[data-theme="dark"] { --accent: #facc15; --accent-strong: #fde047; --accent-soft: #3a3108; --accent-text: #1c1700; --accent-ink: #fde047; }
+.dv { font-family: "Faruma", "MV Faseyha", "Noto Sans Thaana", sans-serif; }
+.hub-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.hub-row > label { flex: 1 1 10rem; min-width: 0; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }
+.hub-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.hub-list li { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; justify-content: space-between;
+  padding: .55rem .7rem; border: 1px solid var(--border, #dde3e6); border-radius: 10px; }
+.hub-list li > div { min-width: 0; }
+.st { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.st-prospect, .st-logged, .st-open { background: #e3ecfb; color: #1d4ed8; }
+.st-started, .st-checked { background: #fdf0d5; color: #8a4b00; }
+.st-submitted, .st-passed { background: #f3e8ff; color: #6d28d9; }
+.st-confirmed, .st-answered, .st-done, .st-closed { background: #dcf3e6; color: #146c43; }
+.st-left, .st-dropped, .st-overdue { background: #fde2e1; color: #a1261f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st { filter: brightness(.85) saturate(1.2); } }
+.pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; margin: .5rem 0 1rem; }
+.pipe a { display: grid; gap: .15rem; padding: .6rem .75rem; border: 1px solid var(--border, #dde3e6); border-radius: 12px; text-decoration: none; color: inherit; }
+.pipe a[aria-current] { border-color: var(--accent-strong); background: var(--accent-soft); }
+.pipe strong { font-size: 1.5rem; }
+.pipe span { color: var(--muted, #5b6770); font-size: .82rem; font-weight: 600; }
+.att { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .3rem .8rem; margin: .5rem 0; }
+.att label { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+.issue-photo { max-width: 100%; max-height: 22rem; border-radius: 12px; border: 1px solid var(--border, #dde3e6); }
+.digest { width: 100%; min-height: 16rem; font-family: inherit; }
+.prewrap { white-space: pre-wrap; }
+.hub-bar { display: inline-block; width: 6rem; height: .5rem; background: var(--surface-2, #eef2f3); border-radius: 999px; overflow: hidden; vertical-align: middle; }

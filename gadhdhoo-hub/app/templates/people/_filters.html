@@ -1,0 +1,14 @@
+<form class="card hub-row no-print" method="get">
+  <label>Search <input type="search" name="q" value="{{ args.q or '' }}" placeholder="Name, house{{ ', phone' if show_phone }} or ID card"></label>
+  <label>Area <select name="area" data-autosubmit><option value="">Anywhere</option>
+    {% for k, v in areas.items() %}<option value="{{ k }}" {{ 'selected' if args.area == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Membership <select name="st" data-autosubmit>
+    <option value="">Everyone</option><option value="active" {{ 'selected' if args.st == 'active' }}>Members and prospects</option>
+    {% for k, v in status.items() %}<option value="{{ k }}" {{ 'selected' if args.st == k }}>{{ v }}</option>{% endfor %}
+    <option value="none" {{ 'selected' if args.st == 'none' }}>Not recruited yet</option></select></label>
+  <label>Wing <select name="wing" data-autosubmit><option value="">Any</option>
+    <option value="women" {{ 'selected' if args.wing == 'women' }}>Women's Wing</option>
+    <option value="youth" {{ 'selected' if args.wing == 'youth' }}>Youth Wing</option>
+    <option value="volunteer" {{ 'selected' if args.wing == 'volunteer' }}>Volunteers</option></select></label>
+  <button class="primary">Show</button>
+</form>

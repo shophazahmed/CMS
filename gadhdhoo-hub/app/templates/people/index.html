@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pager %}
+{% block title %}People{% endblock %}
+{% block main_class %}page wide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>People</h1><p class="muted">{{ total }} people · the island's directory and everyone added by hand</p></div>
+  <p class="report-actions"><a class="button small primary" href="{{ url_for('people.create') }}">{{ icon('plus', 14) }} Add a person</a></p></div>
+{% include "people/_filters.html" %}
+{% include "people/_table.html" %}
+{{ pager('people.index', page, pages, args) }}
+{% endblock %}

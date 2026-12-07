@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <h1>{{ p.name }}</h1>
+  {% if p.name_dv %}<p class="dv" dir="rtl" lang="dv">{{ p.name_dv }}</p>{% endif %}
+  <p class="muted">{{ p.house }}{% if p.house_dv %} · <span class="dv" dir="rtl" lang="dv">{{ p.house_dv }}</span>{% endif %} · {{ areas.get(p.area) }}
+    {% if p.age %}· {{ p.age }}{% endif %}{% if p.sex %} · {{ {'M': 'male', 'F': 'female'}[p.sex] }}{% endif %}{% if p.party %} · voter list party {{ p.party }}{% endif %}</p>
+  {% if show_phone and p.phone %}<p><a class="button small" href="tel:{{ p.phone }}">{{ icon('phone', 14) }} {{ p.phone }}</a>
+    <a class="button small" href="viber://chat?number=%2B960{{ p.phone }}">{{ icon('viber', 14) }} Viber</a></p>{% endif %}
+</div>
+{% if can_manage %}<p class="report-actions"><a class="button small" href="{{ url_for('people.edit', pid=p.id) }}">{{ icon('edit', 14) }} Edit</a></p>{% endif %}
+</div>
+
+<div class="hub-grid">
+<form class="card form" method="post" action="{{ url_for('people.member', pid=p.id) }}">
+  <h2>Membership</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if m %}<p class="small-text muted"><span class="st st-{{ m.status }}">{{ status[m.status] }}</span> since {{ m.status_at|local }}
+    {% if m.recruiter %}· recruited by {{ m.recruiter }}{% endif %}{% if m.joined_at %} · confirmed {{ m.joined_at|local }}{% endif %}</p>{% endif %}
+  <label>Status <select name="status">
+    {% if not m or can_manage %}<option value="">Not a member / remove record</option>{% endif %}
+    {% for k, v in status.items() %}<option value="{{ k }}" {{ 'selected' if (m and m.status == k) or (not m and k == 'prospect') }}>{{ v }}</option>{% endfor %}
+  </select></label>
+  <div class="att">
+    <label><input type="checkbox" name="women_wing" value="1" {{ 'checked' if m and m.women_wing }}> Women's Wing</label>
+    <label><input type="checkbox" name="youth_wing" value="1" {{ 'checked' if m and m.youth_wing }}> Youth Wing (18–35)</label>
+    <label><input type="checkbox" name="volunteer" value="1" {{ 'checked' if m and m.volunteer }}> Volunteer</label>
+  </div>
+  <label>Skills <input name="skills" value="{{ m.skills if m else '' }}" placeholder="driver, speaker, photos, cooking…" maxlength="300"></label>
+  <label>Available <input name="availability" value="{{ m.availability if m else '' }}" placeholder="evenings, weekends, Friday…" maxlength="200"></label>
+  <label>Agreed to be on our list <select name="consent_how">
+    {% for k, v in consent.items() %}<option value="{{ k }}" {{ 'selected' if m and m.consent_how == k }}>{{ v }}</option>{% endfor %}</select></label>
+  {% if m and m.consent_at %}<p class="small-text muted">Consent recorded {{ m.consent_at|local }}</p>{% endif %}
+  <label>Note <input name="note" value="{{ m.note if m else '' }}" maxlength="500"></label>
+  <button class="primary">Save membership</button>
+</form>
+
+<section class="card">
+  <h2>Committees</h2>
+  <ul class="hub-list">{% for c in comms %}<li><a href="{{ url_for('groups.committee', cid=c.id) }}">{{ c.name }}</a><span class="small-text muted">{{ c.role }}</span></li>
+    {% else %}<li class="muted">Not on a committee.</li>{% endfor %}</ul>
+  <h2>Action items</h2>
+  <ul class="hub-list">{% for a in actions %}<li><span>{{ a.title }}</span><span class="st st-{{ a.status }}">{{ a.status }}{% if a.due and a.status == 'open' %} · due {{ a.due|when }}{% endif %}</span></li>
+    {% else %}<li class="muted">None.</li>{% endfor %}</ul>
+  <h2>Events</h2>
+  <ul class="hub-list">{% for e in events %}<li><a href="{{ url_for('events.detail', eid=e.id) }}">{{ e.title }}</a><span class="small-text muted">{{ e.at|when }}{{ ' · attended' if e.attended }}</span></li>
+    {% else %}<li class="muted">None yet.</li>{% endfor %}</ul>
+  {% if issues %}<h2>Issues they raised</h2>
+  <ul class="hub-list">{% for i in issues %}<li><a href="{{ url_for('issues.detail', iid=i.id) }}">{{ i.title }}</a><span class="st st-{{ i.status }}">{{ i.status }}</span></li>{% endfor %}</ul>{% endif %}
+</section>
+</div>
+{% if p.notes %}<section class="card"><h2>Notes</h2><p class="prewrap">{{ p.notes }}</p></section>{% endif %}
+{% endblock %}

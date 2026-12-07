@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add a person' if new else 'Edit ' ~ p.name }}{% endblock %}
+{% block content %}
+<form class="card form" method="post">
+  <h1>{{ 'Add a person' if new else 'Edit ' ~ p.name }}</h1>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="hub-row">
+    <label>Name <input name="name" value="{{ p.name or '' }}" required maxlength="120"></label>
+    <label>Name in Dhivehi <input class="dv" name="name_dv" value="{{ p.name_dv or '' }}" dir="rtl" lang="dv" maxlength="120"></label>
+  </div>
+  <div class="hub-row">
+    <label>House <input name="house" value="{{ p.house or '' }}" maxlength="120"></label>
+    <label>House in Dhivehi <input class="dv" name="house_dv" value="{{ p.house_dv or '' }}" dir="rtl" lang="dv" maxlength="120"></label>
+  </div>
+  <div class="hub-row">
+    <label>Phone <input name="phone" value="{{ p.phone or '' }}" inputmode="tel" maxlength="20"></label>
+    <label>Sex <select name="sex"><option value="">—</option><option value="M" {{ 'selected' if p.sex == 'M' }}>Male</option><option value="F" {{ 'selected' if p.sex == 'F' }}>Female</option></select></label>
+    <label>Age <input name="age" value="{{ p.age or '' }}" inputmode="numeric" maxlength="3"></label>
+    <label>Lives <select name="area">{% for k, v in areas.items() %}<option value="{{ k }}" {{ 'selected' if p.area == k }}>{{ v }}</option>{% endfor %}</select></label>
+  </div>
+  {% if new %}<label>ID card number <span class="muted">(optional; stops the same person being added twice)</span> <input name="national_id" maxlength="20" autocapitalize="characters"></label>
+  <label class="check"><input type="checkbox" name="prospect" value="1" checked> Add as a membership prospect, recruited by me</label>{% endif %}
+  <label>Notes <textarea name="notes" rows="3" maxlength="1000">{{ p.notes or '' }}</textarea></label>
+  <button class="primary">{{ 'Add' if new else 'Save' }}</button>
+</form>
+{% endblock %}

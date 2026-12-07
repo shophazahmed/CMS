@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ {400: 'Something was wrong with that request', 403: 'Not for this account', 404: 'Not found', 413: 'That file is too big'}[code] }}</h1>
+  <p class="muted">{{ error.description if code == 400 else 'Go back and try again, or ask the coordinator.' }}</p>
+  <p><a class="button small" href="/">Home</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="en"{% if appearance != 'system' %} data-theme="{{ appearance }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f5c400">
+  <title>{% block title %}Hub{% endblock %} · Gadhdhoo Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+{% set role = current_user.role if current_user else '' %}
+{% macro nav(href, label, ic, on=false) -%}
+<a class="side-link" href="{{ href }}" title="{{ label }}" {{ 'aria-current=page' if on }}>{{ icon(ic, 18) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+<body class="{{ 'shell has-tabbar' if current_user }}{{ ' nav-rail' if current_user and request.cookies.get('nav') == 'rail' }}">
+  {% if current_user %}
+  {% set ep = request.endpoint or '' %}
+  {% set home = url_for('groups.committees') if role == 'lead' else url_for('reports.dashboard') %}
+  <aside class="sidebar" id="sidebar" aria-label="Menu">
+    <div class="side-head">
+      <a class="brand" href="{{ home }}"><span class="brand-mark">{{ icon('logo', 18) }}</span><span class="brand-name">Gadhdhoo <b>HUB</b></span></a>
+      <button class="side-pin icon-btn" type="button" data-nav-pin aria-pressed="{{ 'false' if request.cookies.get('nav') == 'rail' else 'true' }}" aria-label="Pin the menu">{{ icon('pin', 18) }}</button>
+      <button class="side-close icon-btn" type="button" data-nav-close aria-label="Close menu">{{ icon('x', 20) }}</button>
+    </div>
+    <nav class="side-nav" aria-label="Main">
+      <p class="side-label">Overview</p>
+      {% if role != 'lead' %}{{ nav(url_for('reports.dashboard'), 'Dashboard', 'chart', ep == 'reports.dashboard') }}{% endif %}
+      {% if can_manage %}{{ nav(url_for('reports.digest'), 'Weekly digest', 'send', ep == 'reports.digest') }}{% endif %}
+      {% if role != 'lead' %}{{ nav(url_for('reports.monthly'), 'Monthly report', 'clipboard', ep == 'reports.monthly') }}{% endif %}
+      {% if is_staff %}
+      <p class="side-label">People</p>
+      {{ nav(url_for('people.index'), 'People', 'search', ep in ('people.index', 'people.detail')) }}
+      {{ nav(url_for('people.members'), 'Members', 'users', ep == 'people.members') }}
+      {{ nav(url_for('people.create'), 'Add a person', 'plus', ep == 'people.create') }}
+      <p class="side-label">Organisation</p>
+      {{ nav(url_for('groups.committees'), 'Committees & wings', 'layers', ep.startswith('groups.committee')) }}
+      {{ nav(url_for('groups.meetings'), 'Meetings', 'clipboard', ep.startswith('groups.meeting')) }}
+      {{ nav(url_for('groups.actions'), 'Action items', 'check', ep == 'groups.actions') }}
+      <p class="side-label">Community</p>
+      {{ nav(url_for('issues.index'), 'Community issues', 'flag', ep.startswith('issues.')) }}
+      {{ nav(url_for('events.index'), 'Events', 'megaphone', ep.startswith('events.')) }}
+      {% endif %}
+      {% if is_owner %}
+      <p class="side-label">Admin</p>
+      {{ nav(url_for('admin.users'), 'Users', 'user', ep == 'admin.users') }}
+      {{ nav(url_for('admin.import_data'), 'Import data', 'upload', ep == 'admin.import_data') }}
+      {{ nav(url_for('admin.log'), 'Activity log', 'log', ep == 'admin.log') }}
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <details class="side-account">
+        <summary>
+          <span class="account-avatar">{{ current_user.username[:1]|upper }}</span>
+          <span class="side-who"><strong>{{ current_user.username }}</strong><span class="muted small-text">{{ roles[role] }}</span></span>
+          {{ icon('chevron', 16) }}
+        </summary>
+        <div class="side-account-menu">
+          <form class="appearance" method="post" action="{{ url_for('auth.set_appearance') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+            <span class="muted small-text">Appearance</span>
+            <div class="appearance-btns">
+              {% for key, label in [('system', 'Auto'), ('light', 'Light'), ('dark', 'Dark')] %}
+              <button name="appearance" value="{{ key }}" class="small {{ 'on' if appearance == key }}" aria-pressed="{{ 'true' if appearance == key else 'false' }}">{{ label }}</button>
+              {% endfor %}
+            </div>
+          </form>
+          <a class="side-link" href="{{ url_for('auth.change_password') }}">{{ icon('edit', 16) }}<span>Change password</span></a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="side-link side-signout">{{ icon('logout', 16) }}<span>Sign out</span></button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <div class="side-scrim" data-nav-close></div>
+  <header class="topbar">
+    <button class="icon-btn" type="button" data-nav-open aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">{{ icon('menu', 22) }}</button>
+    <a class="brand" href="{{ home }}"><span class="brand-mark">{{ icon('logo', 16) }}</span><span class="brand-name">Gadhdhoo <b>HUB</b></span></a>
+    <span class="account-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+  </header>
+  {% endif %}
+  <main class="{% block main_class %}page{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash flash-{{ category }}" role="status">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if current_user %}
+  <nav class="tabbar" aria-label="Shortcuts">
+    {% if role != 'lead' %}<a href="{{ url_for('reports.dashboard') }}" {{ 'aria-current=page' if ep == 'reports.dashboard' }}>{{ icon('chart') }}<span>Dashboard</span></a>{% endif %}
+    {% if is_staff %}
+    <a href="{{ url_for('people.index') }}" {{ 'aria-current=page' if ep.startswith('people.') }}>{{ icon('users') }}<span>People</span></a>
+    <a href="{{ url_for('groups.committees') }}" {{ 'aria-current=page' if ep.startswith('groups.') }}>{{ icon('layers') }}<span>Committees</span></a>
+    <a href="{{ url_for('issues.index') }}" {{ 'aria-current=page' if ep.startswith('issues.') }}>{{ icon('flag') }}<span>Issues</span></a>
+    {% else %}
+    <a href="{{ url_for('reports.monthly') }}" {{ 'aria-current=page' if ep == 'reports.monthly' }}>{{ icon('clipboard') }}<span>Report</span></a>
+    {% endif %}
+    <button type="button" class="tab-menu" data-nav-open aria-controls="sidebar" aria-label="Open menu">{{ icon('menu') }}<span>Menu</span></button>
+  </nav>
+  {% endif %}
+</body>
+</html>
