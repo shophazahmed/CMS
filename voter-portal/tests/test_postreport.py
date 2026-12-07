@@ -118,4 +118,35 @@ def test_hub_handover_export(app):
     adm = app.test_client()
     login(adm, "helper", "helper-pass-123")
     assert adm.get("/admin/hub-export").status_code == 403
+    assert adm.get("/admin/hub-export.zip").status_code == 403
     assert "Hand-over file" not in adm.get("/admin/users").get_data(as_text=True)
+
+
+def test_hub_handover_zip_with_photos(app):
+    import io
+    import json
+    import os
+    import zipfile
+
+    o, token, ids = _day(app)
+    root = app.config["PHOTOS_DIR"]
+    os.makedirs(root, exist_ok=True)
+    for name, data in (("A200001.jpg", b"\xff\xd8fake-jpeg"), ("A200002.png", b"\x89PNGfake")):
+        with open(os.path.join(root, name), "wb") as f:
+            f.write(data)
+    conn = connect(app.config["DATABASE"])
+    conn.execute("UPDATE voters SET photo_path = 'A200001.jpg' WHERE national_id = 'A200001'")
+    conn.execute("UPDATE voters SET photo_path = 'A200002.png', deceased = 1 WHERE national_id = 'A200002'")
+    conn.execute("UPDATE voters SET photo_path = '../../etc/passwd' WHERE national_id = 'A200003'")
+    conn.commit()
+    r = o.get("/admin/hub-export.zip")
+    assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store" and r.mimetype == "application/zip"
+    assert r.headers["Content-Disposition"].startswith("attachment; filename=gadhdhoo-handover-")
+    zf = zipfile.ZipFile(io.BytesIO(r.data))
+    assert zf.testzip() is None
+    assert sorted(zf.namelist()) == ["handover.json", "photos/A200001.jpg"]   # deceased and unsafe paths left out
+    assert zf.read("photos/A200001.jpg") == b"\xff\xd8fake-jpeg"
+    people = {p["national_id"]: p for p in json.loads(zf.read("handover.json"))["people"]}
+    assert "A200002" not in people and "photo_path" not in people["A200001"]
+    assert "Hand-over file with photos (.zip)" in o.get("/admin/users").get_data(as_text=True)
+    assert "hub_export_photos" in [row[0] for row in connect(app.config["DATABASE"]).execute("SELECT action FROM audit_log")]

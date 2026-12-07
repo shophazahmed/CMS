@@ -644,31 +644,107 @@ def changes():
 
 # --- hand-over to the Gadhdhoo Hub ------------------------------------------------------------------
 
+def _hub_people():
+    """The island's living people for the Gadhdhoo Hub, plus each one's photo path (kept out of the JSON)."""
+    from .warroom import supporters_sql
+
+    db = get_db()
+    sql, params = supporters_sql()
+    ours = {r[0] for r in db.execute(f"SELECT national_id FROM ({sql})", params)} if sql else set()
+    rows = db.execute("SELECT national_id, full_name, full_name_dv, sex, age, house_name, house_name_dv, phone,"
+                      " party, location, photo_path FROM voters WHERE deceased = 0 ORDER BY full_name COLLATE NOCASE").fetchall()
+    people = [{"national_id": r["national_id"], "name": r["full_name"], "name_dv": r["full_name_dv"] or "",
+               "sex": r["sex"] or "", "age": r["age"], "house": r["house_name"] or "", "house_dv": r["house_name_dv"] or "",
+               "phone": r["phone"] or "", "party": r["party"] or "", "box": r["location"] or "",
+               "supporter": r["national_id"] in ours} for r in rows]
+    return people, {r["national_id"]: r["photo_path"] for r in rows if r["photo_path"]}
+
+
+def _hub_json(people):
+    import json
+
+    return json.dumps({"format": "gadhdhoo-hub-handover", "version": 1, "exported_at": now_iso(), "people": people},
+                      ensure_ascii=False)
+
+
 @bp.route("/hub-export")
 @admin_required
 def hub_export():
     """The island's people for the Gadhdhoo Hub's Import data page (owner only, never stored on the server).
     Only name, house, phone, voter-list party, box and whether the campaign counted them as our supporter:
     no pledges, photos, call notes, transport or agent data."""
-    import json
     from datetime import date
-
-    from .warroom import supporters_sql
 
     if not is_owner():
         abort(403)
-    db = get_db()
-    sql, params = supporters_sql()
-    ours = {r[0] for r in db.execute(f"SELECT national_id FROM ({sql})", params)} if sql else set()
-    people = [{"national_id": r["national_id"], "name": r["full_name"], "name_dv": r["full_name_dv"] or "",
-               "sex": r["sex"] or "", "age": r["age"], "house": r["house_name"] or "", "house_dv": r["house_name_dv"] or "",
-               "phone": r["phone"] or "", "party": r["party"] or "", "box": r["location"] or "",
-               "supporter": r["national_id"] in ours}
-              for r in db.execute("SELECT national_id, full_name, full_name_dv, sex, age, house_name, house_name_dv, phone,"
-                                  " party, location FROM voters WHERE deceased = 0 ORDER BY full_name COLLATE NOCASE")]
-    body = json.dumps({"format": "gadhdhoo-hub-handover", "version": 1, "exported_at": now_iso(), "people": people},
-                      ensure_ascii=False)
+    people, _ = _hub_people()
     audit.log("hub_export", detail=f"{len(people)} people, {sum(p['supporter'] for p in people)} supporters")
-    return Response(body, mimetype="application/json",
+    return Response(_hub_json(people), mimetype="application/json",
                     headers={"Content-Disposition": f"attachment; filename=gadhdhoo-handover-{date.today().isoformat()}.json",
+                             "Cache-Control": "no-store"})
+
+
+HUB_PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
+HUB_PHOTO_MAX = 10 * 1024 * 1024
+
+
+@bp.route("/hub-export.zip")
+@admin_required
+def hub_export_photos():
+    """The same hand-over plus each living person's photo as photos/<national_id>.<ext> (owner only). The zip is
+    built while it downloads and never written to the server's disk."""
+    import os
+    import zipfile
+    from datetime import date
+
+    from flask import current_app
+    from werkzeug.utils import safe_join
+
+    if not is_owner():
+        abort(403)
+    people, paths = _hub_people()
+    root = current_app.config["PHOTOS_DIR"]
+    photos = []
+    for nid, rel in paths.items():
+        full = safe_join(root, rel)
+        ext = os.path.splitext(rel)[1].lower()
+        if full and ext in HUB_PHOTO_TYPES and os.path.isfile(full) and os.path.getsize(full) <= HUB_PHOTO_MAX:
+            photos.append((f"photos/{nid}{ext}", full))
+    body = _hub_json(people).encode("utf-8")
+    audit.log("hub_export_photos", detail=f"{len(people)} people, {len(photos)} photos")
+
+    class _Pipe:  # write-only, unseekable: zipfile streams with data descriptors and we hand out the bytes as they come
+        def __init__(self):
+            self.buf = bytearray()
+
+        def write(self, b):
+            self.buf += b
+            return len(b)
+
+        def flush(self):
+            pass
+
+        def take(self):
+            out, self.buf = bytes(self.buf), bytearray()
+            return out
+
+    def stream():
+        pipe = _Pipe()
+        with zipfile.ZipFile(pipe, "w", zipfile.ZIP_STORED) as zf:  # photos are already compressed
+            zf.writestr(zipfile.ZipInfo("handover.json", date_time=datetime.now().timetuple()[:6]), body,
+                        compress_type=zipfile.ZIP_DEFLATED)
+            yield pipe.take()
+            for arcname, full in photos:
+                try:
+                    with open(full, "rb") as src, zf.open(arcname, "w") as dest:
+                        while chunk := src.read(1 << 20):
+                            dest.write(chunk)
+                            yield pipe.take()
+                except OSError:
+                    continue
+                yield pipe.take()
+        yield pipe.take()
+
+    return Response(stream(), mimetype="application/zip",
+                    headers={"Content-Disposition": f"attachment; filename=gadhdhoo-handover-{date.today().isoformat()}.zip",
                              "Cache-Control": "no-store"})
